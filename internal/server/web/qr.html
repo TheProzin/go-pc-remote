@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0d12">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Parear celular (QR)</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png?v=6">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=6">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0d12;
+      --card: #151a24;
+      --card-2: #1b2130;
+      --line: #2a3345;
+      --text: #eef2f8;
+      --muted: #9aa5ba;
+      --accent: #5b91ff;
+      --warn: #ffd58a;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+    }
+
+    body {
+      min-height: 100dvh;
+      color: var(--text);
+      font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+      background:
+        radial-gradient(900px 540px at 50% -15%, #1a2742 0%, transparent 65%),
+        var(--bg);
+      padding-top: calc(env(safe-area-inset-top) + 24px);
+      padding-right: calc(env(safe-area-inset-right) + 16px);
+      padding-bottom: calc(env(safe-area-inset-bottom) + 24px);
+      padding-left: calc(env(safe-area-inset-left) + 16px);
+      overflow-x: hidden;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 560px;
+      margin: 0 auto;
+      display: grid;
+      gap: 18px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--card);
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.55rem, 5vw, 2.1rem);
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    .heading {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 10px 0 6px;
+    }
+
+    header img {
+      flex: 0 0 auto;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+    }
+
+    .sub {
+      margin: 0;
+      color: var(--muted);
+      max-width: 42ch;
+    }
+
+    .pair {
+      display: grid;
+      gap: 14px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: linear-gradient(180deg, var(--card), #11151e);
+      box-shadow: 0 16px 40px rgb(0 0 0 / 28%);
+    }
+
+    .qr-frame {
+      justify-self: center;
+      width: min(80vw, 360px);
+      aspect-ratio: 1;
+      padding: 16px;
+      display: grid;
+      place-items: center;
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 8px 26px rgb(0 0 0 / 35%);
+    }
+
+    .qr-frame img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      image-rendering: pixelated;
+    }
+
+    .link-row {
+      display: flex;
+      align-items: stretch;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    code {
+      flex: 1 1 220px;
+      min-width: 0;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--card-2);
+      color: #dce6ff;
+      font: 0.82rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      overflow-wrap: anywhere;
+      word-break: break-all;
+      user-select: all;
+      -webkit-user-select: all;
+    }
+
+    button {
+      min-height: 48px;
+      padding: 0 18px;
+      border: 0;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #6d9dff, #4777e6);
+      color: #fff;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 6px 18px rgb(71 119 230 / 32%);
+    }
+
+    button:active { transform: scale(0.97); }
+
+    .hint {
+      min-height: 1.4em;
+      margin: 0;
+      color: #9ef0bb;
+      font-size: 0.86rem;
+      font-weight: 650;
+    }
+
+    .hint.err { color: var(--warn); }
+
+    .steps {
+      padding: 4px 2px;
+    }
+
+    .steps h2 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+      letter-spacing: 0.01em;
+    }
+
+    .steps ol {
+      margin: 0;
+      padding-left: 1.35rem;
+      color: var(--muted);
+      display: grid;
+      gap: 7px;
+    }
+
+    .steps li strong { color: var(--text); }
+
+    .warn {
+      margin: 0;
+      padding: 12px 14px;
+      border: 1px solid rgb(255 213 138 / 28%);
+      border-radius: 14px;
+      background: rgb(255 213 138 / 7%);
+      color: var(--warn);
+      font-size: 0.86rem;
+    }
+
+    footer {
+      padding-top: 2px;
+      color: #748097;
+      font-size: 0.82rem;
+      overflow-wrap: anywhere;
+    }
+
+    footer a {
+      color: #a9c1ff;
+    }
+
+    @media (min-width: 640px) {
+      .pair { padding: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <span class="badge">go-pc-remote</span>
+      <div class="heading">
+        <img src="/static/icon-192.png?v=6" alt="" width="28" height="28">
+        <h1>Parear celular</h1>
+      </div>
+      <p class="sub">Aponte a câmera do celular para o QR. O acesso é liberado pelo token embutido no link.</p>
+    </header>
+
+    <section class="pair" aria-label="QR de pareamento">
+      <div class="qr-frame">
+        <img src="{{QR_SRC}}" width="512" height="512" alt="QR code para abrir o go-pc-remote no celular">
+      </div>
+      <div class="link-row">
+        <code id="link">{{LINK}}</code>
+        <button id="copy" type="button">Copiar link</button>
+      </div>
+      <p id="copyHint" class="hint" role="status" aria-live="polite" hidden></p>
+    </section>
+
+    <section class="steps">
+      <h2>Como parear</h2>
+      <ol>
+        <li>Abra a câmera do celular e aponte para o QR.</li>
+        <li>Toque no link que aparecer e abra no navegador.</li>
+        <li>No navegador, use <strong>Adicionar à tela inicial</strong> para instalar a PWA.</li>
+      </ol>
+    </section>
+
+    <p class="warn">O link contém a credencial de acesso. Não compartilhe nem mostre este QR para outras pessoas.</p>
+
+    <footer>No PC: <a href="{{LOCAL}}">{{LOCAL}}</a></footer>
+  </main>
+
+  <script>
+    (function () {
+      var link = document.getElementById('link');
+      var button = document.getElementById('copy');
+      var hint = document.getElementById('copyHint');
+      var timer = null;
+
+      function feedback(ok) {
+        hint.textContent = ok ? 'copiado' : 'selecione e copie';
+        hint.classList.toggle('err', !ok);
+        hint.hidden = false;
+        clearTimeout(timer);
+        timer = setTimeout(function () { hint.hidden = true; }, 2200);
+      }
+
+      async function copyLink() {
+        var text = link.textContent.trim();
+        var ok = false;
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            ok = true;
+          }
+        } catch (_) { /* cai no fallback */ }
+
+        if (!ok) {
+          var range = document.createRange();
+          range.selectNodeContents(link);
+          var selection = window.getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+          try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+          selection.removeAllRanges();
+        }
+        feedback(ok);
+      }
+
+      button.addEventListener('click', copyLink);
+
+      // O token fica fora da barra de endereços depois que a página carrega.
+      if (location.search) {
+        history.replaceState(null, '', location.pathname);
+      }
+    })();
+  </script>
+</body>
+</html>

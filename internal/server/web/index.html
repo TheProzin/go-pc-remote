@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0d12">
+  <meta name="description" content="Controle remoto do PC pelo celular: mídia, volume, mute e autostart.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="PC Remote">
+  <title>go-pc-remote</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=6">
+  <link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png?v=6">
+  <link rel="stylesheet" href="/static/style.css?v=6">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/static/icon-192.png?v=6" alt="" width="28" height="28">
+      <span>go-pc-remote</span>
+    </div>
+    <button id="conn" class="conn offline" type="button" title="Estado da conexão com o computador">
+      <span class="dot" aria-hidden="true"></span>
+      <span id="connText">reconectando</span>
+    </button>
+  </header>
+
+  <main class="app">
+    <nav id="players" class="players" aria-label="Players" hidden></nav>
+
+    <section id="now" class="card now">
+      <div class="cover-wrap no-art">
+        <img id="cover" class="cover" alt="Capa da faixa" decoding="async">
+        <div id="coverFallback" class="cover-fallback" aria-hidden="true">
+          <img src="/static/icon-192.png?v=6" alt="">
+        </div>
+      </div>
+      <div class="now-meta">
+        <div id="status" class="status">—</div>
+        <h1 id="title" class="title">Nenhum player tocando</h1>
+        <div id="artist" class="artist"></div>
+        <div id="album" class="album"></div>
+      </div>
+    </section>
+
+    <section id="seekCard" class="card seek-card">
+      <div id="progress" class="progress" role="slider" tabindex="0"
+           aria-label="Progresso da faixa" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0">
+        <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+        <div id="progressKnob" class="progress-knob" aria-hidden="true"></div>
+      </div>
+      <div class="times">
+        <span id="cur">0:00</span>
+        <span id="dur">0:00</span>
+      </div>
+    </section>
+
+    <section id="controls" class="card controls">
+      <button id="prev" class="ctrl" type="button" aria-label="Faixa anterior" title="Anterior">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h2.4v12H6zm3.6 6 8.4 6V6z"/></svg>
+      </button>
+      <button id="playpause" class="ctrl play" type="button" aria-label="Reproduzir ou pausar" title="Reproduzir/Pausar">
+        <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        <svg class="ico-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+      </button>
+      <button id="next" class="ctrl" type="button" aria-label="Próxima faixa" title="Próxima">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.6 6H18v12h-2.4zM6 18l8.4-6L6 6z"/></svg>
+      </button>
+    </section>
+
+    <section id="volumeCard" class="card volume" hidden>
+      <button id="mute" class="mute" type="button" aria-label="Ativar/desativar mudo" title="Mudo">🔊</button>
+      <input id="volume" type="range" min="0" max="100" step="1" value="0" aria-label="Volume do sistema">
+      <span id="volumeLabel" class="volume-label">0%</span>
+    </section>
+
+    <section id="settingsCard" class="card settings settings-card">
+      <h2 class="settings-title">Configurações</h2>
+      <label class="toggle" for="autostart">
+        <input id="autostart" class="toggle-input" type="checkbox" disabled
+               aria-describedby="autostartHint autostartError">
+        <span class="toggle-text">
+          <span class="toggle-label">Iniciar com o sistema</span>
+          <span id="autostartHint" class="toggle-hint">sobe junto com a sessão do XFCE</span>
+        </span>
+      </label>
+      <p id="autostartError" class="settings-error" role="alert" hidden></p>
+    </section>
+
+    <div id="empty" class="empty" hidden>
+      <div class="empty-icon" aria-hidden="true">♫</div>
+      <p>Nenhum player tocando. Abra um vídeo ou música no computador.</p>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </main>
+
+  <footer class="foot">
+    <span>go-pc-remote <span id="ver"></span></span>
+    <span class="foot-hint">LAN · acesso por token</span>
+  </footer>
+
+  <script src="/static/app.js?v=6" defer></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+# Binários e pacotes gerados (make build / make package)
+/bin/
+/dist/
+*.AppImage
+*.deb
+*.rpm
+
+# Estado local do app (nunca versionar)
+*.db
+*.db-wal
+*.db-shm
+config.json
+.env
+.env.*
+
+# Credenciais e certificados
+*.key
+*.pem
+*.crt
+token
+token.txt
+
+# Artefatos de teste/cobertura
+*.test
+*.out
+/coverage.html
