@@ -14,11 +14,11 @@ func testServerWithPhone(phone string) *Server {
 }
 
 func TestQRURLComPhoneBase(t *testing.T) {
-	s := testServerWithPhone("http://192.168.2.50:7090/")
+	s := testServerWithPhone("http://192.0.2.50:7090/")
 	r := httptest.NewRequest(http.MethodGet, "/qr", nil)
 	r.Host = "127.0.0.1:7090"
 
-	want := "http://192.168.2.50:7090/?t=" + testToken
+	want := "http://192.0.2.50:7090/?t=" + testToken
 	if got := s.qrURL(r); got != want {
 		t.Fatalf("qrURL = %q, quer %q", got, want)
 	}
@@ -27,9 +27,9 @@ func TestQRURLComPhoneBase(t *testing.T) {
 func TestQRURLFallbackHost(t *testing.T) {
 	s := testServer()
 	r := httptest.NewRequest(http.MethodGet, "/qr", nil)
-	r.Host = "192.168.2.50:7090"
+	r.Host = "192.0.2.50:7090"
 
-	want := "http://192.168.2.50:7090/?t=" + testToken
+	want := "http://192.0.2.50:7090/?t=" + testToken
 	if got := s.qrURL(r); got != want {
 		t.Fatalf("qrURL fallback = %q, quer %q", got, want)
 	}
@@ -38,7 +38,7 @@ func TestQRURLFallbackHost(t *testing.T) {
 func TestLocalBaseURL(t *testing.T) {
 	cases := []struct{ host, want string }{
 		{"127.0.0.1:7094", "http://127.0.0.1:7094"},
-		{"192.168.2.50:7090", "http://127.0.0.1:7090"},
+		{"192.0.2.50:7090", "http://127.0.0.1:7090"},
 		{"localhost", "http://127.0.0.1:7090"},
 	}
 	for _, tc := range cases {
@@ -58,7 +58,7 @@ func TestAPIQRSemToken(t *testing.T) {
 }
 
 func TestAPIQRComToken(t *testing.T) {
-	s := testServerWithPhone("http://192.168.2.50:7090")
+	s := testServerWithPhone("http://192.0.2.50:7090")
 	req := httptest.NewRequest(http.MethodGet, "/api/qr", nil)
 	req.Host = "127.0.0.1:7094"
 	req.Header.Set("Authorization", "Bearer "+testToken)
@@ -94,7 +94,7 @@ func TestAPIQRComCookie(t *testing.T) {
 	req.Host = "127.0.0.1:7094"
 	req.AddCookie(&http.Cookie{Name: cookieName, Value: testToken})
 	rec := httptest.NewRecorder()
-	testServerWithPhone("http://192.168.2.50:7090").Handler().ServeHTTP(rec, req)
+	testServerWithPhone("http://192.0.2.50:7090").Handler().ServeHTTP(rec, req)
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("QR com cookie = %d, quer 200", rec.Code)
@@ -108,7 +108,7 @@ func TestAPIQRComQuerySemCookie(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/api/qr?t="+testToken, nil)
 	req.Host = "127.0.0.1:7094"
 	rec := httptest.NewRecorder()
-	testServerWithPhone("http://192.168.2.50:7090").Handler().ServeHTTP(rec, req)
+	testServerWithPhone("http://192.0.2.50:7090").Handler().ServeHTTP(rec, req)
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("QR com ?t= e sem cookie = %d, quer 200", rec.Code)
@@ -133,7 +133,7 @@ func TestQRPageTokenInvalido(t *testing.T) {
 }
 
 func TestQRPageComToken(t *testing.T) {
-	s := testServerWithPhone("http://192.168.2.50:7090")
+	s := testServerWithPhone("http://192.0.2.50:7090")
 	req := httptest.NewRequest(http.MethodGet, "/qr?t="+testToken, nil)
 	req.Host = "127.0.0.1:7094"
 	rec := httptest.NewRecorder()
@@ -171,7 +171,7 @@ func TestQRPageComToken(t *testing.T) {
 	if !strings.Contains(body, "Copiar link") || !strings.Contains(body, "Parear celular") {
 		t.Fatalf("página sem os elementos de pareamento")
 	}
-	if !strings.Contains(body, "http://192.168.2.50:7090/?t="+testToken) {
+	if !strings.Contains(body, "http://192.0.2.50:7090/?t="+testToken) {
 		t.Fatalf("link do celular não foi injetado na página")
 	}
 	if strings.Contains(body, "{{LINK}}") || strings.Contains(body, "{{LOCAL}}") {

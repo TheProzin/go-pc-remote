@@ -12,6 +12,8 @@
 config.json
 .env
 .env.*
+# Exemplo versionado de configuração por ambiente
+!.env.example
 
 # Credenciais e certificados
 *.key

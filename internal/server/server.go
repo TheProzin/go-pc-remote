@@ -32,7 +32,7 @@ type Options struct {
 	Token     string
 	Media     *mpris.Client
 	Volume    *system.Volume
-	PhoneBase string             // ex.: http://192.168.2.50:7090 (URL do celular)
+	PhoneBase string             // ex.: http://192.0.2.50:7090 (URL do celular)
 	Autostart *autostart.Manager // nil resolve o executável atual
 }
 

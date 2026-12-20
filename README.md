@@ -52,13 +52,13 @@ O token é gerado uma única vez e persistido, para o atalho do celular
 continuar válido depois de reiniciar. O arquivo é gravado com permissão `0600` —
 ele é uma credencial.
 
-Flags do `serve` (sobrepõem o config):
+Flags do `serve` (maior precedência; ver [Configuração](#configuração)):
 
 | flag       | padrão                              | descrição                                  |
 |------------|-------------------------------------|--------------------------------------------|
 | `-config`  | `~/.config/go-pc-remote/config.json`| arquivo de configuração                    |
-| `-addr`    | valor de `addr` (`0.0.0.0:7090`)    | endereço HTTP                              |
-| `-tray`    | `true`                              | ícone na bandeja (`-tray=false` desliga)   |
+| `-addr`    | valor de `addr` (`0.0.0.0:7090`)    | endereço HTTP (vence `PCR_ADDR` e o config) |
+| `-tray`    | `true`                              | ícone na bandeja (`-tray=false` desliga; vence `PCR_TRAY`) |
 
 O bind padrão em `0.0.0.0` é proposital: o app existe para ser acessado pelo
 celular. **Use somente em LAN confiável ou Tailscale/WireGuard.** Não exponha
@@ -78,10 +78,60 @@ a porta 7090 na internet. A proteção é por token de 128 bits (query, cookie
 4. No navegador do celular, use **Adicionar à tela inicial** para instalar a PWA.
 
 A página `/qr` e o PNG `/api/qr` exigem token/cookie, como o resto do app. O
-conteúdo do QR é `PhoneBase + "/?t=" + token`, onde `PhoneBase` é o IPv4 da LAN
-detectado pelo servidor. Sem token, `/api/*` e `/qr` respondem `401` e a página
+conteúdo do QR é `PhoneBase + "/?t=" + token`, onde `PhoneBase` vem de
+`PCR_PHONE_BASE` quando definido; sem ele, é o IPv4 da LAN detectado pelo
+servidor. Sem token, `/api/*` e `/qr` respondem `401` e a página
 `/` mostra instruções em vez da interface. O token é comparado com
 `subtle.ConstantTimeCompare` e nunca é gravado em log.
+
+## Configuração
+
+A configuração vem de camadas, da maior para a menor prioridade:
+
+| precedência | origem |
+|-------------|--------|
+| 1 | flags de linha de comando (`-addr`, `-config`, `-tray`) |
+| 2 | variáveis de ambiente do processo |
+| 3 | arquivo `.env` |
+| 4 | `~/.config/go-pc-remote/config.json` (ou `$XDG_CONFIG_HOME/go-pc-remote/config.json`) |
+| 5 | defaults (`0.0.0.0:7090`, bandeja ligada) |
+
+As variáveis aceitas têm todas o prefixo `PCR_`:
+
+| variável | efeito |
+|----------|--------|
+| `PCR_ADDR` | substitui o `addr` do config (ex.: `0.0.0.0:7090`) |
+| `PCR_TOKEN` | substitui o token (útil em container); se ausente ou vazio, mantém o do config |
+| `PCR_PHONE_BASE` | URL que o celular abre, usada no QR (ex.: `http://fabio-pc.local:7090`, `https://host.tailnet.ts.net`). Sem barra no final; vazio detecta o IP da LAN |
+| `PCR_TRAY` | `true`/`false` liga/desliga a bandeja |
+| `PCR_ENV_FILE` | caminho de um `.env` específico |
+
+O `.env` é procurado, na ordem, no primeiro caminho que existir:
+
+1. `$PCR_ENV_FILE`
+2. `./.env`
+3. `${XDG_CONFIG_HOME:-~/.config}/go-pc-remote/.env`
+
+O formato é `CHAVE=VALOR`, uma por linha. Linhas em branco e comentários `#`
+são ignorados; aceita `export ` antes da chave; remove aspas simples ou duplas
+em volta do valor; não faz interpolação de variáveis; e ignora linhas
+malformadas (sem `=`) sem falhar. Só chaves `PCR_` são aplicadas, e variáveis já
+presentes no ambiente do processo nunca são sobrescritas — por isso
+`PCR_TOKEN=... ./bin/go-pc-remote serve` vence o arquivo. Arquivo ausente é
+silêncio; erros de leitura viram um aviso no log. O boot registra apenas
+`config: .env carregado (<caminho>) — N variáveis`, nunca os valores.
+
+Há um exemplo comentado em [`.env.example`](.env.example). Um `.env` mínimo:
+
+```dotenv
+PCR_ADDR=0.0.0.0:7090
+PCR_PHONE_BASE=http://192.0.2.50:7090
+PCR_TRAY=false
+```
+
+Como o app não abre TLS nem muda o endereço do QR sozinho, `PCR_PHONE_BASE` é o
+jeito de apontar o celular para um hostname `.local` ou para um nó
+Tailscale/WireGuard mesmo quando o bind e a porta vistos pelo PC são outros.
 
 ## Segurança
 
@@ -241,14 +291,15 @@ go test ./...
 ```
 
 Cobrem o parse de `pactl`/`wpctl`, a conversão de Metadata (µs → ms, artist
-string → `[]string`, `trackid`), a sanitização do ID de player e o middleware
+string → `[]string`, `trackid`), a sanitização do ID de player, o middleware
 de auth (sem token, token correto por query/Bearer/cookie, Host estranho,
 Origin cruzado, Content-Type de POST, index sem cookie, `/?t=` servindo a PWA
 direto com 200, cookie Lax, página `/qr` com QR/ícone e `/favicon.ico` público
-em PNG). O autostart é coberto
-por GET inicial, criação com `0644`, idempotência de mtime, remoção
-idempotente, `$APPIMAGE`, recusa de caminho efêmero e `Exec=` apontando para
-outro binário.
+em PNG), o carregador de `.env` (comentários, `export`, aspas, chave fora do
+prefixo, ambiente já definido e arquivo ausente) e a precedência flag > ambiente
+> `.env` > `config.json`. O autostart é coberto por GET inicial, criação com
+`0644`, idempotência de mtime, remoção idempotente, `$APPIMAGE`, recusa de
+caminho efêmero e `Exec=` apontando para outro binário.
 
 ## Pacotes (.deb + AppImage)
 
@@ -278,6 +329,7 @@ banco nem biblioteca.
 ```
 cmd/go-pc-remote/main.go     subcomandos serve/mock/version, tray, shutdown
 internal/config/             config JSON XDG + token + IP da LAN
+internal/envfile/            carregador de .env (somente chaves PCR_)
 internal/autostart/          atalho XDG autostart (GET/POST da PWA)
 internal/tray/               StatusNotifierItem (copiado do go-music-player)
 internal/mpris/              cliente MPRIS via godbus
