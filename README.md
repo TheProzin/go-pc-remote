@@ -27,9 +27,11 @@ Celular (PWA standalone)
 
 Não usa `playerctl`: o cliente MPRIS fala direto com
 `org.mpris.MediaPlayer2.*` via `github.com/godbus/dbus/v5`. O estado fica em
-cache, é invalidado por `PropertiesChanged`/`NameOwnerChanged`/`Seeked` e o
-servidor revalida a posição a cada 2 segundos. A PWA recebe as mudanças por
-Server-Sent Events e cai para polling de 3 s se a conexão SSE cair.
+cache, é invalidado por `PropertiesChanged`/`NameOwnerChanged`/`Seeked` e
+enquanto houver clientes SSE o servidor revalida a posição a cada 2 segundos
+(sem conexões SSE o polling fica desligado para não executar `pactl`/D-Bus à
+toa). A PWA recebe as mudanças por Server-Sent Events e cai para polling de 3 s
+se a conexão SSE cair.
 
 ## Rodando
 

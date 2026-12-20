@@ -83,6 +83,10 @@ func New(opts Options) *Server {
 }
 
 // Start inicia o relógio de 2 s que revalida o estado e alimenta o SSE.
+//
+// A revalidação só roda quando há conexões SSE: sem subscribers ninguém
+// consome o estado e cada evaluate custa subprocessos (pactl) e leituras do
+// D-Bus. O primeiro subscriber recebe o estado na hora, dentro de handleEvents.
 func (s *Server) Start() {
 	go func() {
 		ticker := time.NewTicker(2 * time.Second)
@@ -95,18 +99,27 @@ func (s *Server) Start() {
 			defer unsubscribe()
 		}
 
-		s.evaluate()
 		for {
 			select {
 			case <-s.done:
 				return
 			case <-ticker.C:
-				s.evaluate()
+				s.evaluateIfSubscribed()
 			case <-changes:
-				s.evaluate()
+				s.evaluateIfSubscribed()
 			}
 		}
 	}()
+}
+
+// evaluateIfSubscribed evita trabalho (exec de pactl/D-Bus) enquanto não há
+// nenhum cliente SSE interessado no estado. Eventos perdidos nesse período não
+// importam: handleEvents envia o estado atual assim que um cliente conecta.
+func (s *Server) evaluateIfSubscribed() {
+	if s.hub.count() == 0 {
+		return
+	}
+	s.evaluate()
 }
 
 // Close encerra o relógio de eventos.
@@ -401,7 +414,7 @@ func (s *Server) handleAction(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
 		return
 	}
-	s.evaluate()
+	s.evaluateIfSubscribed()
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
@@ -434,7 +447,7 @@ func (s *Server) handleVolume(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
-	s.evaluate()
+	s.evaluateIfSubscribed()
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "level": level})
 }
 
@@ -466,7 +479,7 @@ func (s *Server) handleMute(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
-	s.evaluate()
+	s.evaluateIfSubscribed()
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
@@ -655,4 +668,11 @@ func (h *hub) notify() {
 		default:
 		}
 	}
+}
+
+// count devolve quantas conexões SSE estão inscritas no momento.
+func (h *hub) count() int {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return len(h.subs)
 }
