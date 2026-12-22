@@ -13,6 +13,10 @@ import (
 const (
 	appName     = "go-pc-remote"
 	desktopName = "go-pc-remote.desktop"
+
+	// autostartEnv é o prefixo gravado em Exec=. O launcher lê a variável
+	// GO_PC_REMOTE_AUTOSTART para não abrir a aba do navegador no login.
+	autostartEnv = "env GO_PC_REMOTE_AUTOSTART=1 "
 )
 
 // ErrEphemeral é devolvido quando o executável está dentro de uma montagem
@@ -76,6 +80,13 @@ func (m *Manager) Status() Status {
 	}
 	st.Available = true
 	st.Enabled = enabledAt(file, m.ExecPath)
+	if st.Enabled {
+		// Um arquivo no formato antigo (Exec=<caminho>, sem a variável) continua
+		// valendo, mas migra para o formato novo: quem já tinha autostart passa a
+		// não abrir a aba sem precisar desligar e religar o toggle. Best-effort:
+		// erro de escrita não altera o Status.
+		migrateLegacy(file, m.ExecPath)
+	}
 	return st
 }
 
@@ -160,7 +171,8 @@ func prettyPath(path string) string {
 }
 
 // enabledAt exige que o arquivo exista e que Exec= aponte para o executável
-// atual. Um .desktop apontando para outro binário conta como desabilitado.
+// atual. Aceita o formato novo (com a variável de autostart) e o antigo. Um
+// .desktop apontando para outro binário conta como desabilitado.
 func enabledAt(file, execPath string) bool {
 	data, err := os.ReadFile(file)
 	if err != nil {
@@ -169,10 +181,41 @@ func enabledAt(file, execPath string) bool {
 	for _, line := range strings.Split(string(data), "\n") {
 		line = strings.TrimSpace(line)
 		if strings.HasPrefix(line, "Exec=") {
-			return strings.TrimSpace(strings.TrimPrefix(line, "Exec=")) == execPath
+			return extractExecPath(strings.TrimPrefix(line, "Exec=")) == execPath
 		}
 	}
 	return false
+}
+
+// extractExecPath devolve o caminho do executável, removendo o prefixo
+// `env GO_PC_REMOTE_AUTOSTART=1 ` quando presente.
+func extractExecPath(value string) string {
+	value = strings.TrimSpace(value)
+	return strings.TrimSpace(strings.TrimPrefix(value, autostartEnv))
+}
+
+// migrateLegacy reescreve o Exec= antigo no formato novo, best-effort. Só age
+// quando o caminho é o do executável atual e o arquivo ainda não tem o prefixo.
+func migrateLegacy(file, execPath string) {
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return
+	}
+	for _, line := range strings.Split(string(data), "\n") {
+		line = strings.TrimSpace(line)
+		if !strings.HasPrefix(line, "Exec=") {
+			continue
+		}
+		value := strings.TrimPrefix(line, "Exec=")
+		if strings.HasPrefix(strings.TrimSpace(value), autostartEnv) {
+			return // já está no formato novo
+		}
+		if extractExecPath(value) != execPath {
+			return
+		}
+		_ = os.WriteFile(file, []byte(desktopFile(execPath)), 0o644)
+		return
+	}
 }
 
 func resolveExec() (string, error) {
@@ -202,7 +245,7 @@ func desktopFile(execPath string) string {
 		"Type=Application\n" +
 		"Name=" + appName + "\n" +
 		"Comment=Controle remoto do PC pelo celular\n" +
-		"Exec=" + execPath + "\n" +
+		"Exec=" + autostartEnv + execPath + "\n" +
 		"Terminal=false\n" +
 		"X-GNOME-Autostart-enabled=true\n" +
 		"X-GNOME-Autostart-Delay=3\n"

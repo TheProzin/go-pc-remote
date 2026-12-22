@@ -120,8 +120,8 @@ func TestAutostartHabilitarCriaArquivo(t *testing.T) {
 	}
 	content := string(data)
 	wantExec := resolvedTestExec(t)
-	if !strings.Contains(content, "Exec="+wantExec+"\n") {
-		t.Fatalf("arquivo sem Exec do binário de teste (%q):\n%s", wantExec, content)
+	if !strings.Contains(content, "Exec=env GO_PC_REMOTE_AUTOSTART=1 "+wantExec+"\n") {
+		t.Fatalf("arquivo sem Exec com o prefixo de autostart (%q):\n%s", wantExec, content)
 	}
 	for _, want := range []string{
 		"[Desktop Entry]",
@@ -183,6 +183,34 @@ func TestAutostartHabilitarNaoReescreve(t *testing.T) {
 	}
 	if string(firstData) != string(secondData) {
 		t.Fatalf("conteúdo mudou entre POSTs idempotentes")
+	}
+}
+
+func TestAutostartStatusMigraFormatoAntigo(t *testing.T) {
+	xdg := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", xdg)
+	t.Setenv("APPIMAGE", "")
+
+	path := filepath.Join(xdg, "autostart", "go-pc-remote.desktop")
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatalf("criando diretório: %v", err)
+	}
+	legacy := "[Desktop Entry]\nType=Application\nName=go-pc-remote\nExec=" + resolvedTestExec(t) + "\nTerminal=false\n"
+	if err := os.WriteFile(path, []byte(legacy), 0o644); err != nil {
+		t.Fatalf("criando .desktop antigo: %v", err)
+	}
+
+	srv := New(Options{Version: "teste", Token: testToken})
+	_, got := autostartRequest(t, srv, http.MethodGet, "")
+	if !got.Enabled {
+		t.Fatalf("GET do formato antigo: enabled = false, quer true")
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("lendo arquivo migrado: %v", err)
+	}
+	if !strings.Contains(string(data), "Exec=env GO_PC_REMOTE_AUTOSTART=1 "+resolvedTestExec(t)+"\n") {
+		t.Fatalf("formato antigo não foi migrado:\n%s", data)
 	}
 }
 
@@ -327,7 +355,7 @@ func TestAutostartExecDeOutroBinarioConsideraDesabilitado(t *testing.T) {
 	if err != nil {
 		t.Fatalf("lendo arquivo reescrito: %v", err)
 	}
-	if !strings.Contains(string(data), "Exec="+resolvedTestExec(t)+"\n") {
+	if !strings.Contains(string(data), "Exec=env GO_PC_REMOTE_AUTOSTART=1 "+resolvedTestExec(t)+"\n") {
 		t.Fatalf("Exec alheio não foi reescrito:\n%s", data)
 	}
 }

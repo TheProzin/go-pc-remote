@@ -31,6 +31,10 @@ write_launcher() {
 	cat > "$dest" <<'EOF'
 #!/bin/sh
 set -e
+# O .desktop de autostart do XDG exporta GO_PC_REMOTE_AUTOSTART=1. No login,
+# abrir a aba do navegador para cada app com autostart encheria a sessão de
+# abas: nesse modo o launcher só sobe o servidor, em silêncio.
+AUTOSTART="${GO_PC_REMOTE_AUTOSTART:-}"
 HERE="$(dirname "$(readlink -f "$0")")"
 
 if [ -x "$HERE/go-pc-remote" ]; then
@@ -80,6 +84,9 @@ focus_window() {
 }
 
 open_tab() {
+	# Em autostart não abre nada: cobre o open_now, o ramo de servidor já
+	# rodando e o fallback sem curl.
+	[ -z "$AUTOSTART" ] || return 0
 	url="$1"
 	if command -v xdg-open >/dev/null 2>&1; then
 		xdg-open "$url" >/dev/null 2>&1 || true
@@ -102,6 +109,10 @@ if command -v curl >/dev/null 2>&1; then
 	read_base
 	if curl -sf --max-time 2 "$BASE/api/health" >/dev/null 2>&1; then
 		# Já existe uma instância: só abre ou foca, sem iniciar outro processo.
+		# Em autostart apenas sai, sem roubar o foco no login.
+		if [ -n "$AUTOSTART" ]; then
+			exit 0
+		fi
 		if ! focus_window; then
 			open_now
 		fi

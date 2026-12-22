@@ -237,11 +237,15 @@ gerado é:
 Type=Application
 Name=go-pc-remote
 Comment=Controle remoto do PC pelo celular
-Exec=/caminho/absoluto/go-pc-remote
+Exec=env GO_PC_REMOTE_AUTOSTART=1 /caminho/absoluto/go-pc-remote
 Terminal=false
 X-GNOME-Autostart-enabled=true
 X-GNOME-Autostart-Delay=3
 ```
+
+Iniciado pelo sistema, o launcher `go-pc-remote-app` não abre a aba do
+navegador: a variável `GO_PC_REMOTE_AUTOSTART=1` faz o script só subir o
+servidor (e sair se já houver instância), evitando várias abas no login.
 
 O `Exec=` usa `$APPIMAGE` quando a variável existe (caminho estável do
 AppImage integrado); senão usa `os.Executable()` com symlinks resolvidos. Se o
@@ -250,7 +254,9 @@ caminho final estiver numa montagem temporária (`/tmp/.mount_*` ou
 grava um atalho que quebraria no próximo login. Habilitar cria o diretório e
 grava com `0644` sem reescrever conteúdo idêntico; desabilitar remove o
 arquivo, e a ausência dele não é erro. `enabled` só é verdadeiro quando o
-arquivo existe e o `Exec=` aponta para o binário atual.
+arquivo existe e o `Exec=` aponta para o binário atual. Um arquivo no formato
+antigo (sem a variável) continua contando como habilitado e é migrado para o
+formato novo na primeira consulta de status.
 
 ## Bandeja
 
