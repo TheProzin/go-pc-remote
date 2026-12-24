@@ -159,13 +159,13 @@ func TestQRPageComToken(t *testing.T) {
 	if !strings.Contains(body, "/api/qr?t=") {
 		t.Fatalf("imagem do QR não leva o token na query")
 	}
-	if !strings.Contains(body, "/static/icon-192.png?v=6") {
+	if !strings.Contains(body, "/static/icon-192.png?v=7") {
 		t.Fatalf("página sem o ícone do app no cabeçalho")
 	}
 	if !strings.Contains(body, `rel="icon"`) {
 		t.Fatalf("página sem favicon rel=icon")
 	}
-	if !strings.Contains(body, "/static/apple-touch-icon.png?v=6") {
+	if !strings.Contains(body, "/static/apple-touch-icon.png?v=7") {
 		t.Fatalf("página sem apple-touch-icon")
 	}
 	if !strings.Contains(body, "Copiar link") || !strings.Contains(body, "Parear celular") {

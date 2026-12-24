@@ -23,6 +23,10 @@ import (
 
 const maxArtBytes = 8 << 20 // 8 MiB
 
+// ssePingInterval é o intervalo do keep-alive do SSE. É var (e não const) para
+// os testes encurtarem o ping; em produção fica em 10 s.
+var ssePingInterval = 10 * time.Second
+
 var webFS = web.FS
 
 // Options reúne as dependências do servidor. Media/Volume podem ser nil (por
@@ -342,6 +346,11 @@ func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	flusher.Flush()
 
+	// Dica de reconexão do SSE: sem ela o EventSource usa o padrão do navegador
+	// (~3 s) e a PWA demora a voltar quando o celular sai de outra aba.
+	_, _ = io.WriteString(w, "retry: 2000\n\n")
+	flusher.Flush()
+
 	send := func() bool {
 		data, err := s.stateBytes()
 		if err != nil {
@@ -361,7 +370,9 @@ func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	keepAlive := time.NewTicker(15 * time.Second)
+	// Keep-alive de 10 s como evento nomeado: o app.js mede vivacidade pelo
+	// 'ping' e proxies/LB com timeout curto não derrubam a conexão ociosa.
+	keepAlive := time.NewTicker(ssePingInterval)
 	defer keepAlive.Stop()
 
 	for {
@@ -375,7 +386,7 @@ func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		case <-keepAlive.C:
-			if _, err := io.WriteString(w, ": ping\n\n"); err != nil {
+			if _, err := fmt.Fprintf(w, "event: ping\ndata: {\"t\":%d}\n\n", time.Now().UnixMilli()); err != nil {
 				return
 			}
 			flusher.Flush()

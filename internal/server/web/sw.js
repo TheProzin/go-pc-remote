@@ -1,14 +1,14 @@
 'use strict';
 
-const SHELL_CACHE = 'gpcr-shell-v6';
-const API_CACHE = 'gpcr-api-v6';
+const SHELL_CACHE = 'gpcr-shell-v7';
+const API_CACHE = 'gpcr-api-v7';
 const SHELL = [
   '/',
-  '/static/style.css?v=6',
-  '/static/app.js?v=6',
-  '/static/icon-192.png?v=6',
-  '/static/icon-512.png?v=6',
-  '/static/apple-touch-icon.png?v=6',
+  '/static/style.css?v=7',
+  '/static/app.js?v=7',
+  '/static/icon-192.png?v=7',
+  '/static/icon-512.png?v=7',
+  '/static/apple-touch-icon.png?v=7',
   '/manifest.webmanifest',
 ];
 

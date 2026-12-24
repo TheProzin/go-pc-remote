@@ -31,7 +31,9 @@ cache, é invalidado por `PropertiesChanged`/`NameOwnerChanged`/`Seeked` e
 enquanto houver clientes SSE o servidor revalida a posição a cada 2 segundos
 (sem conexões SSE o polling fica desligado para não executar `pactl`/D-Bus à
 toa). A PWA recebe as mudanças por Server-Sent Events e cai para polling de 3 s
-se a conexão SSE cair.
+se a conexão SSE cair. O stream manda `retry: 2000`, um evento `ping` a cada
+10 s (que também detecta socket meio-morto) e, ao voltar para a aba, a PWA
+reconecta na hora em vez de esperar o backoff.
 
 ## Rodando
 

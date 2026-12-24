@@ -166,10 +166,10 @@ func TestIndexTokenServeUIDireto(t *testing.T) {
 	if !strings.Contains(body, "app.js") || !strings.Contains(body, `id="conn"`) {
 		t.Fatalf("corpo não contém o shell da PWA")
 	}
-	if !strings.Contains(body, "/static/app.js?v=6") {
+	if !strings.Contains(body, "/static/app.js?v=7") {
 		t.Fatalf("index não referencia o app.js versionado (cache-busting)")
 	}
-	if !strings.Contains(body, "/static/icon-192.png?v=6") {
+	if !strings.Contains(body, "/static/icon-192.png?v=7") {
 		t.Fatalf("index não referencia o ícone versionado (cache-busting)")
 	}
 
@@ -234,7 +234,7 @@ func TestHealthTambemValidaHost(t *testing.T) {
 }
 
 func TestStaticAppJSComVersao(t *testing.T) {
-	rec := request(t, testServer(), http.MethodGet, "/static/app.js?v=6")
+	rec := request(t, testServer(), http.MethodGet, "/static/app.js?v=7")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("app.js versionado = %d, quer 200", rec.Code)
 	}
@@ -244,7 +244,7 @@ func TestStaticAppJSComVersao(t *testing.T) {
 }
 
 func TestStaticRevalidaCache(t *testing.T) {
-	rec := request(t, testServer(), http.MethodGet, "/static/icon-192.png?v=6")
+	rec := request(t, testServer(), http.MethodGet, "/static/icon-192.png?v=7")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("ícone versionado = %d, quer 200", rec.Code)
 	}

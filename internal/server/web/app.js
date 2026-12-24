@@ -101,6 +101,7 @@
     retryTimer: null,
     pollTimer: null,
     connected: false,
+    lastEventAt: 0,
     volumeTimer: null,
     volumeHoldUntil: 0,
     autostart: { available: false, loading: true },
@@ -112,6 +113,12 @@
     els.conn.classList.toggle('online', ok);
     els.conn.classList.toggle('offline', !ok);
     els.connText.textContent = ok ? 'conectado' : 'reconectando';
+  }
+
+  // markAlive registra a última prova de vida do servidor (open, state ou
+  // ping). O watchdog compara com Date.now() para achar socket meio-morto.
+  function markAlive() {
+    app.lastEventAt = Date.now();
   }
 
   let toastTimer = null;
@@ -380,6 +387,9 @@
     try {
       const state = await getJSON(apiURL('/api/state'));
       applyState(state);
+      // Sem EventSource o polling é a única via de estado: HTTP ok já significa
+      // conectado (com SSE quem liga o indicador é o onopen/ping).
+      if (!('EventSource' in window)) setConnected(true);
       return true;
     } catch (_) {
       // 401 já passou por handleUnauthorized; demais falhas viram bolinha
@@ -402,11 +412,36 @@
   }
 
   function scheduleReconnect() {
+    // Idempotente: um segundo 'error' do mesmo EventSource não pode consumir
+    // outra tentativa do backoff (o timer já agendado é a tentativa pendente).
+    if (authFailed || app.retryTimer) return;
+    // Teto curto (8 s) de propósito: com o celular em segundo plano o
+    // navegador congela timers, então backoff longo deixaria a PWA "presa"
+    // por dezenas de segundos ao voltar para a aba.
+    const base = Math.min(8000, 400 * Math.pow(2, app.retry));
+    // Jitter de ±20% evita que abas/dispositivos reconectem em sincronia.
+    const delay = Math.round(base * (0.8 + Math.random() * 0.4));
+    app.retry = Math.min(app.retry + 1, 4);
+    // Zera a referência ao disparar: o watchdog usa "sem retry pendente" para
+    // saber que nada mais vai tentar reconectar.
+    app.retryTimer = setTimeout(() => {
+      app.retryTimer = null;
+      connectSSE();
+    }, delay);
+  }
+
+  // forceReconnect ignora o backoff: usado quando o estado muda de forma
+  // detectável (aba visível, rede voltou, bfcache). connectSSE já fecha a
+  // conexão anterior, então chamadas repetidas são seguras.
+  function forceReconnect() {
     if (authFailed) return;
-    clearTimeout(app.retryTimer);
-    const delay = Math.min(30000, 1000 * Math.pow(2, app.retry));
-    app.retry = Math.min(app.retry + 1, 5);
-    app.retryTimer = setTimeout(connectSSE, delay);
+    app.retry = 0;
+    if (app.retryTimer) {
+      clearTimeout(app.retryTimer);
+      app.retryTimer = null;
+    }
+    fetchState();
+    connectSSE();
   }
 
   function connectSSE() {
@@ -424,21 +459,30 @@
 
     es.onopen = () => {
       app.retry = 0;
+      markAlive();
       stopPolling();
       setConnected(true);
     };
+    es.addEventListener('ping', () => {
+      markAlive();
+      setConnected(true);
+    });
     es.addEventListener('state', (event) => {
       try {
         applyState(JSON.parse(event.data));
+        markAlive();
         setConnected(true);
       } catch (_) {
         /* evento malformado: o próximo tick corrige */
       }
     });
     es.onerror = () => {
+      // Já substituído por outra conexão (forceReconnect/watchdog): ignora o
+      // erro atrasado para não derrubar nem reagendar a conexão nova.
+      if (app.es !== es) return;
       setConnected(false);
       es.close();
-      if (app.es === es) app.es = null;
+      app.es = null;
       if (authFailed) return;
       startPolling();
       scheduleReconnect();
@@ -540,9 +584,38 @@
     fetchState();
   });
 
+  // Ao voltar de outra aba o navegador pode ter congelado o EventSource e os
+  // timers de backoff; reconecta na hora em vez de esperar o watchdog.
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && !authFailed && !app.connected) fetchState();
+    if (document.visibilityState === 'visible' && !authFailed) forceReconnect();
   });
+
+  window.addEventListener('online', () => forceReconnect());
+
+  // bfcache: a página volta congelada de outra navegação, com o SSE morto.
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) forceReconnect();
+  });
+
+  // Watchdog de 5 s: o EventSource nem sempre emite erro quando o socket fica
+  // meio-morto (Wi-Fi mudou, proxy derrubou em silêncio). Sem tráfego por mais
+  // de 20 s (o ping chega a cada 10 s) forçamos uma reconexão limpa.
+  setInterval(() => {
+    if (document.visibilityState !== 'visible' || authFailed) return;
+    // Sem EventSource quem cobre o estado é o polling; não há o que vigiar.
+    if (!('EventSource' in window)) return;
+    if (app.connected) {
+      if (Date.now() - app.lastEventAt > 20000) connectSSE();
+      return;
+    }
+    // Ninguém vai reconectar: sem retry agendado e sem tentativa em curso
+    // (readyState 0 = CONNECTING). Aqui não se zera o backoff — este é o
+    // caminho automático; o reset fica para gatilhos explícitos (aba visível,
+    // rede voltou, bfcache).
+    if (app.retryTimer) return;
+    if (app.es && app.es.readyState === 0) return;
+    connectSSE();
+  }, 5000);
 
   setInterval(paintProgress, 500);
   setConnected(false);
